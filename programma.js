@@ -3,9 +3,6 @@ const messaggio = document.getElementById('messaggio');
 let eventi = [];
 let sedi = [];
 
-const URL_EVENTI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQicOpbuIm2q2FLCVbr5tD0_4OPVC7o0TtASwRyfRJSful15uL54_c8LgBVQ7NWSk-y4tQ4z-pM3NhB/pub?gid=636790855&single=true&output=csv';
-const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQicOpbuIm2q2FLCVbr5tD0_4OPVC7o0TtASwRyfRJSful15uL54_c8LgBVQ7NWSk-y4tQ4z-pM3NhB/pub?gid=618846670&single=true&output=csv';
-
 function creaElemento(tag, classe, testo) {
   const elemento = document.createElement(tag);
   if (classe) elemento.className = classe;
@@ -69,23 +66,13 @@ function mostraProgramma() {
   }
 }
 
-function leggiCsv(url) {
-  return new Promise((resolve, reject) => {
-    Papa.parse(url, {
-      download: true,
-      header: true,
-      skipEmptyLines: 'greedy',
-      complete: risultati => {
-        if (risultati.errors.length > 0) {
-          reject(new Error('Errore nella lettura di un CSV'));
-          return;
-        }
+// Legge una tabella di Supabase. Da Supabase id e sede_id arrivano come numeri.
+// Se la regola di lettura manca, Supabase restituisce un elenco vuoto (non un errore).
+async function leggiTabella(nome) {
+  const { data, error } = await db.from(nome).select('*').order('id');
 
-        resolve(risultati.data);
-      },
-      error: errore => reject(errore)
-    });
-  });
+  if (error) throw error;
+  return data;
 }
 
 async function caricaProgramma() {
@@ -94,8 +81,8 @@ async function caricaProgramma() {
 
   try {
     const [datiEventi, datiSedi] = await Promise.all([
-      leggiCsv(URL_EVENTI),
-      leggiCsv(URL_SEDI)
+      leggiTabella('eventi'),
+      leggiTabella('sedi')
     ]);
 
     eventi = datiEventi.filter(evento => evento.id);
